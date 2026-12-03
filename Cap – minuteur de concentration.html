@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cap – minuteur de concentration</title>
+<meta name="description" content="Cap : choisissez une tâche, lancez un minuteur, suivez votre temps de concentration sur 7 jours. Bilingue FR/EN, sans compte.">
+<meta property="og:title" content="Cap – minuteur de concentration">
+<meta property="og:description" content="Minuteur Pomodoro, tâches et statistiques sur 7 jours. Bilingue FR/EN.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f6fa;--surface:#fff;--ink:#14233a;--muted:#5b6b82;--blue:#1d4f91;--ochre:#c98a1b;--line:#d6dee9;--ring:#e3e9f2;--onblue:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1726;--surface:#16233a;--ink:#e8eef8;--muted:#93a3bb;--blue:#6aa3ee;--ochre:#e5aa3c;--line:#27384f;--ring:#22334c;--onblue:#0e1726}}
+:root[data-theme="dark"]{--bg:#0e1726;--surface:#16233a;--ink:#e8eef8;--muted:#93a3bb;--blue:#6aa3ee;--ochre:#e5aa3c;--line:#27384f;--ring:#22334c;--onblue:#0e1726}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.1}
+.sub{color:var(--muted);margin:2px 0 22px}
+.tools{display:flex;gap:6px}
+.tools button{padding:6px 12px;font-size:.9rem}
+.dial{position:relative;width:min(78vw,280px);aspect-ratio:1;margin:0 auto 18px}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:10}
+.track{stroke:var(--ring)}
+.prog{stroke:var(--blue);stroke-linecap:round;transition:stroke-dashoffset .4s linear}
+.dial.break .prog{stroke:var(--ochre)}
+.time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time b{font-size:3.4rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.time span{color:var(--muted);font-size:.95rem;max-width:70%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.cfg{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem;margin-bottom:26px}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 18px}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600;min-width:130px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.add{display:flex;gap:8px;margin-bottom:14px}
+input[type=text]{flex:1;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+li.sel .name{color:var(--blue);font-weight:600}
+li.done .name{text-decoration:line-through;color:var(--muted)}
+.name{flex:1;text-align:left;border:0;background:none;padding:0;overflow-wrap:anywhere}
+.min{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.9rem}
+.x{border:0;background:none;color:var(--muted);padding:4px 8px}
+.empty{color:var(--muted);padding:16px 0}
+.stat{display:flex;justify-content:space-between;color:var(--muted);margin:16px 0 26px;font-size:.95rem}
+h2{font-size:1.1rem;margin:0 0 10px}
+.week{display:flex;gap:8px;align-items:flex-end;height:120px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.75rem;color:var(--muted)}
+.bar{width:100%;background:var(--blue);border-radius:6px 6px 0 0;min-height:2px}
+.col.today .bar{background:var(--ochre)}
+.days{display:flex;gap:8px;color:var(--muted);font-size:.8rem;margin-top:4px}
+.days span{flex:1;text-align:center}
+footer{margin-top:34px;color:var(--muted);font-size:.85rem;text-align:center}
+@media (prefers-reduced-motion:reduce){.prog{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Cap</h1><p class="sub" data-i="sub"></p></div>
+    <div class="tools"><button id="lang" aria-label="Langue / Language">EN</button><button id="theme" aria-label="Thème / Theme">◐</button></div>
+  </header>
+
+  <div class="dial" id="dial">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"/><circle class="prog" id="prog" cx="60" cy="60" r="54"/></svg>
+    <div class="time"><b id="clock">25:00</b><span id="label"></span></div>
+  </div>
+
+  <div class="row">
+    <button class="main" id="go"></button>
+    <button id="reset" data-i="reset"></button>
+    <button id="mode"></button>
+  </div>
+  <div class="cfg">
+    <label><span data-i="focus"></span> <select id="wsel"><option>15</option><option selected>25</option><option>45</option><option>50</option></select> min</label>
+    <label><span data-i="brk"></span> <select id="bsel"><option>5</option><option>10</option><option>15</option></select> min</label>
+  </div>
+
+  <div class="add">
+    <input type="text" id="in" maxlength="80" data-ph="ph" aria-label="Task">
+    <button id="add" data-i="add"></button>
+  </div>
+  <ul id="list"></ul>
+  <div class="stat"><span id="today"></span><span id="count"></span></div>
+
+  <h2 data-i="week"></h2>
+  <div class="week" id="week"></div>
+  <div class="days" id="days"></div>
+
+  <footer><span data-i="foot"></span> · <span data-i="kbd"></span></footer>
+</main>
+
+<script>
+(function(){
+  var KEY="cap-v2",C=2*Math.PI*54;
+  var L={
+    fr:{sub:"Choisissez une tâche, lancez le minuteur, avancez.",reset:"Réinitialiser",focus:"Concentration",brk:"Pause",ph:"Nouvelle tâche",add:"Ajouter",week:"7 derniers jours (minutes)",
+      start:"Démarrer",pause:"Pause",none:"Aucune tâche choisie",breakLbl:"Temps de pause",toBreak:"Passer en pause",toWork:"Retour au travail",empty:"Ajoutez votre première tâche ci-dessus.",
+      today:"Aujourd’hui : {n} min de concentration",count:"{d} sur {t} terminées",done:"Terminée : ",del:"Supprimer ",foot:"Données stockées uniquement dans votre navigateur",kbd:"Espace : démarrer / pause"},
+    en:{sub:"Pick a task, start the timer, make progress.",reset:"Reset",focus:"Focus",brk:"Break",ph:"New task",add:"Add",week:"Last 7 days (minutes)",
+      start:"Start",pause:"Pause",none:"No task selected",breakLbl:"Break time",toBreak:"Take a break",toWork:"Back to work",empty:"Add your first task above.",
+      today:"Today: {n} min of focus",count:"{d} of {t} done",done:"Done: ",del:"Delete ",foot:"Data stays in your browser only",kbd:"Space: start / pause"}
+  };
+  var S={tasks:[],sel:null,log:{},lang:(navigator.language||"fr").slice(0,2)==="en"?"en":"fr",w:25,b:5,theme:""};
+  try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  var $=function(i){return document.getElementById(i)};
+  function t(k,v){var s=L[S.lang][k]||k;for(var x in v)s=s.replace("{"+x+"}",v[x]);return s}
+  var work=true,total=S.w*60,left=total,timer=null,startedAt=0,leftAtStart=0;
+  var prog=$("prog");prog.style.strokeDasharray=C;
+  function key(d){var y=d.getFullYear(),m=d.getMonth()+1,j=d.getDate();return y+"-"+(m<10?"0":"")+m+"-"+(j<10?"0":"")+j}
+  function day(){return key(new Date())}
+  function fmt(s){var m=Math.floor(s/60),x=s%60;return (m<10?"0":"")+m+":"+(x<10?"0":"")+x}
+  function cur(){return S.tasks.filter(function(x){return x.id===S.sel})[0]}
+  function applyTheme(){if(S.theme)document.documentElement.setAttribute("data-theme",S.theme);else document.documentElement.removeAttribute("data-theme")}
+  function texts(){
+    document.documentElement.lang=S.lang;$("lang").textContent=S.lang==="fr"?"EN":"FR";
+    document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t(e.getAttribute("data-i"))});
+    document.querySelectorAll("[data-ph]").forEach(function(e){e.placeholder=t(e.getAttribute("data-ph"))});
+  }
+  function draw(){
+    $("clock").textContent=fmt(left);
+    prog.style.strokeDashoffset=C*(1-left/total);
+    $("dial").className="dial"+(work?"":" break");
+    var c=cur();$("label").textContent=work?(c?c.name:t("none")):t("breakLbl");
+    $("go").textContent=timer?t("pause"):t("start");
+    $("mode").textContent=work?t("toBreak"):t("toWork");
+    document.title=(timer?fmt(left)+" – ":"")+"Cap";
+  }
+  function weekView(){
+    var w=$("week"),d=$("days");w.innerHTML="";d.innerHTML="";
+    var vals=[],now=new Date();
+    for(var i=6;i>=0;i--){var dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);vals.push({k:key(dt),n:S.log[key(dt)]||0,d:dt})}
+    var max=Math.max.apply(null,vals.map(function(v){return v.n}).concat([30]));
+    vals.forEach(function(v,i){
+      var col=document.createElement("div");col.className="col"+(i===6?" today":"");
+      var n=document.createElement("span");n.textContent=v.n||"";
+      var b=document.createElement("div");b.className="bar";b.style.height=Math.round(v.n/max*85)+"%";
+      col.appendChild(n);col.appendChild(b);w.appendChild(col);
+      var s=document.createElement("span");s.textContent=v.d.toLocaleDateString(S.lang,{weekday:"short"}).slice(0,3);d.appendChild(s);
+    });
+  }
+  function list(){
+    var ul=$("list");ul.innerHTML="";
+    if(!S.tasks.length){var e=document.createElement("li");e.className="empty";e.textContent=t("empty");ul.appendChild(e)}
+    S.tasks.forEach(function(k){
+      var li=document.createElement("li");li.className=(k.id===S.sel?"sel ":"")+(k.done?"done":"");
+      var c=document.createElement("input");c.type="checkbox";c.checked=!!k.done;c.style.flex="none";c.setAttribute("aria-label",t("done")+k.name);
+      c.onchange=function(){k.done=c.checked;save();list()};
+      var n=document.createElement("button");n.className="name";n.textContent=k.name;
+      n.onclick=function(){S.sel=k.id;save();list();draw()};
+      var m=document.createElement("span");m.className="min";m.textContent=(k.min||0)+" min";
+      var x=document.createElement("button");x.className="x";x.textContent="✕";x.setAttribute("aria-label",t("del")+k.name);
+      x.onclick=function(){S.tasks=S.tasks.filter(function(y){return y!==k});if(S.sel===k.id)S.sel=null;save();list();draw()};
+      [c,n,m,x].forEach(function(el){li.appendChild(el)});ul.appendChild(li);
+    });
+    var dn=S.tasks.filter(function(k){return k.done}).length;
+    $("count").textContent=t("count",{d:dn,t:S.tasks.length});
+    $("today").textContent=t("today",{n:S.log[day()]||0});
+    weekView();
+  }
+  function credit(mins){
+    if(!work||!mins)return;
+    S.log[day()]=(S.log[day()]||0)+mins;
+    var c=cur();if(c)c.min=(c.min||0)+mins;
+    save();list();
+  }
+  function tick(){
+    left=Math.max(0,leftAtStart-Math.round((Date.now()-startedAt)/1000));
+    if(left===0){stop();if(work)credit(Math.round(total/60));beep();setMode(!work)}
+    draw();
+  }
+  function stop(){clearInterval(timer);timer=null}
+  function start(){startedAt=Date.now();leftAtStart=left;timer=setInterval(tick,500);draw()}
+  function setMode(w){stop();work=w;total=(w?S.w:S.b)*60;left=total;draw()}
+  function beep(){try{var a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=660;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8);o.start();o.stop(a.currentTime+.8)}catch(e){}}
+  function toggle(){if(timer){stop();draw()}else start()}
+  $("go").onclick=toggle;
+  $("reset").onclick=function(){stop();left=total;draw()};
+  $("mode").onclick=function(){setMode(!work)};
+  $("wsel").value=S.w;$("bsel").value=S.b;
+  $("wsel").onchange=function(){S.w=+this.value;save();if(work)setMode(true)};
+  $("bsel").onchange=function(){S.b=+this.value;save();if(!work)setMode(false)};
+  $("lang").onclick=function(){S.lang=S.lang==="fr"?"en":"fr";save();texts();list();draw()};
+  $("theme").onclick=function(){var dark=document.documentElement.getAttribute("data-theme")==="dark"||(!S.theme&&matchMedia("(prefers-color-scheme: dark)").matches);S.theme=dark?"light":"dark";save();applyTheme()};
+  function add(){var v=$("in").value.trim();if(!v)return;var id=Date.now();S.tasks.push({id:id,name:v,min:0,done:false});if(!S.sel)S.sel=id;$("in").value="";save();list();draw()}
+  $("add").onclick=add;
+  $("in").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+  document.addEventListener("keydown",function(e){if(e.code==="Space"&&!/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
+  applyTheme();texts();setMode(true);list();
+})();
+</script>
+</body>
+</html>
