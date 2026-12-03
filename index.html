@@ -37,6 +37,7 @@ h1{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1
 select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 18px}
 button.main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600;min-width:130px}
+button.tst{padding:4px 10px;font-size:.85rem}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .add{display:flex;gap:8px;margin-bottom:14px}
 input[type=text]{flex:1;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
@@ -80,6 +81,7 @@ footer{margin-top:34px;color:var(--muted);font-size:.85rem;text-align:center}
   <div class="cfg">
     <label><span data-i="focus"></span> <select id="wsel"><option>15</option><option selected>25</option><option>45</option><option>50</option></select> min</label>
     <label><span data-i="brk"></span> <select id="bsel"><option>5</option><option>10</option><option>15</option></select> min</label>
+    <label><span data-i="snd"></span> <select id="ssel"><option value="beep" data-i="s_beep"></option><option value="bell" data-i="s_bell"></option><option value="chime" data-i="s_chime"></option><option value="digital" data-i="s_digital"></option><option value="none" data-i="s_none"></option></select> <button id="stest" class="tst" data-i="test"></button></label>
   </div>
 
   <div class="add">
@@ -102,12 +104,12 @@ footer{margin-top:34px;color:var(--muted);font-size:.85rem;text-align:center}
   var L={
     fr:{sub:"Choisissez une tâche, lancez le minuteur, avancez.",reset:"Réinitialiser",focus:"Concentration",brk:"Pause",ph:"Nouvelle tâche",add:"Ajouter",week:"7 derniers jours (minutes)",
       start:"Démarrer",pause:"Pause",none:"Aucune tâche choisie",breakLbl:"Temps de pause",toBreak:"Passer en pause",toWork:"Retour au travail",empty:"Ajoutez votre première tâche ci-dessus.",
-      today:"Aujourd’hui : {n} min de concentration",count:"{d} sur {t} terminées",done:"Terminée : ",del:"Supprimer ",foot:"Données stockées uniquement dans votre navigateur",kbd:"Espace : démarrer / pause"},
+      today:"Aujourd’hui : {n} min de concentration",count:"{d} sur {t} terminées",done:"Terminée : ",del:"Supprimer ",foot:"Données stockées uniquement dans votre navigateur",kbd:"Espace : démarrer / pause",snd:"Son",test:"Écouter",s_beep:"Bip",s_bell:"Cloche",s_chime:"Carillon",s_digital:"Numérique",s_none:"Silence"},
     en:{sub:"Pick a task, start the timer, make progress.",reset:"Reset",focus:"Focus",brk:"Break",ph:"New task",add:"Add",week:"Last 7 days (minutes)",
       start:"Start",pause:"Pause",none:"No task selected",breakLbl:"Break time",toBreak:"Take a break",toWork:"Back to work",empty:"Add your first task above.",
-      today:"Today: {n} min of focus",count:"{d} of {t} done",done:"Done: ",del:"Delete ",foot:"Data stays in your browser only",kbd:"Space: start / pause"}
+      today:"Today: {n} min of focus",count:"{d} of {t} done",done:"Done: ",del:"Delete ",foot:"Data stays in your browser only",kbd:"Space: start / pause",snd:"Sound",test:"Play",s_beep:"Beep",s_bell:"Bell",s_chime:"Chime",s_digital:"Digital",s_none:"Silent"}
   };
-  var S={tasks:[],sel:null,log:{},lang:(navigator.language||"fr").slice(0,2)==="en"?"en":"fr",w:25,b:5,theme:""};
+  var S={tasks:[],sel:null,log:{},lang:(navigator.language||"fr").slice(0,2)==="en"?"en":"fr",w:25,b:5,theme:"",snd:"beep"};
   try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   var $=function(i){return document.getElementById(i)};
@@ -172,18 +174,29 @@ footer{margin-top:34px;color:var(--muted);font-size:.85rem;text-align:center}
     save();list();
   }
   function tick(){
-    left=Math.max(0,leftAtStart-Math.round((Date.now()-startedAt)/1000));
-    if(left===0){stop();if(work)credit(Math.round(total/60));beep();setMode(!work)}
+    left=Math.max(0,Math.ceil(leftAtStart-(Date.now()-startedAt)/1000));
+    if(left===0){var wasWork=work;stop();if(wasWork)credit(Math.round(total/60));beep();setMode(!wasWork);if(wasWork)start();return}
     draw();
   }
   function stop(){clearInterval(timer);timer=null}
-  function start(){startedAt=Date.now();leftAtStart=left;timer=setInterval(tick,500);draw()}
+  function start(){ctx();startedAt=Date.now();leftAtStart=left;timer=setInterval(tick,500);draw()}
   function setMode(w){stop();work=w;total=(w?S.w:S.b)*60;left=total;draw()}
-  function beep(){try{var a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=660;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8);o.start();o.stop(a.currentTime+.8)}catch(e){}}
+  var AC=null;
+  function ctx(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+  function tone(a,f,t0,dur,type,vol){var o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.05)}
+  function play(name){
+    if(name==="none")return;var a=ctx();if(!a)return;var t=a.currentTime+.02;
+    if(name==="bell"){[[880,.16],[1320,.07],[1760,.04]].forEach(function(p){tone(a,p[0],t,2.2,"sine",p[1])})}
+    else if(name==="chime"){[523,659,784,1047].forEach(function(f,k){tone(a,f,t+k*.18,1,"sine",.14)})}
+    else if(name==="digital"){[0,.25,.5].forEach(function(d){tone(a,880,t+d,.15,"square",.06)})}
+    else{tone(a,660,t,.8,"sine",.15)}
+  }
+  function beep(){play(S.snd)}
   function toggle(){if(timer){stop();draw()}else start()}
   $("go").onclick=toggle;
   $("reset").onclick=function(){stop();left=total;draw()};
   $("mode").onclick=function(){setMode(!work)};
+  $("ssel").value=S.snd;$("ssel").onchange=function(){S.snd=this.value;save();play(S.snd)};$("stest").onclick=function(){play(S.snd)};
   $("wsel").value=S.w;$("bsel").value=S.b;
   $("wsel").onchange=function(){S.w=+this.value;save();if(work)setMode(true)};
   $("bsel").onchange=function(){S.b=+this.value;save();if(!work)setMode(false)};
